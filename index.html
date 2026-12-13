@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090817">
+  <title>NEXORA AI</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #090817;
+      color: #f5f3ff;
+      font-family: Arial, sans-serif;
+    }
+    header {
+      padding: 22px 18px;
+      border-bottom: 1px solid #292344;
+      background: #100d22;
+    }
+    .logo {
+      font-size: 25px;
+      font-weight: bold;
+      letter-spacing: 3px;
+      background: linear-gradient(90deg, #a78bfa, #38bdf8);
+      color: transparent;
+      background-clip: text;
+    }
+    .subtitle {
+      margin-top: 6px;
+      color: #9c94b8;
+      font-size: 12px;
+    }
+    main {
+      max-width: 760px;
+      margin: auto;
+      padding: 24px 16px 110px;
+    }
+    .welcome {
+      margin-top: 35px;
+      text-align: center;
+    }
+    .orb {
+      width: 76px;
+      height: 76px;
+      margin: auto;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #c4b5fd, #7c3aed 45%, #172554);
+      box-shadow: 0 0 45px #7c3aed66;
+    }
+    h1 { font-size: 27px; }
+    .muted { color: #a49bbd; line-height: 1.6; }
+    #messages {
+      margin-top: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .message {
+      padding: 14px 16px;
+      border-radius: 16px;
+      line-height: 1.5;
+      max-width: 90%;
+      white-space: pre-wrap;
+    }
+    .user {
+      align-self: flex-end;
+      background: #5836a8;
+    }
+    .assistant {
+      align-self: flex-start;
+      background: #19152d;
+      border: 1px solid #30264d;
+    }
+    .input-area {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 14px;
+      background: #100d22;
+      border-top: 1px solid #292344;
+    }
+    .input-row {
+      max-width: 760px;
+      margin: auto;
+      display: flex;
+      gap: 9px;
+    }
+    input {
+      min-width: 0;
+      flex: 1;
+      padding: 15px;
+      border-radius: 14px;
+      border: 1px solid #40345f;
+      background: #19152d;
+      color: white;
+      font-size: 16px;
+      outline: none;
+    }
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 0 19px;
+      background: linear-gradient(135deg, #8b5cf6, #2563eb);
+      color: white;
+      font-weight: bold;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">NEXORA AI</div>
+    <div class="subtitle">YOUR PERSONAL AI ASSISTANT</div>
+  </header>
+
+  <main>
+    <section class="welcome" id="welcome">
+      <div class="orb"></div>
+      <h1>Привет! Я NEXORA AI</h1>
+      <p class="muted">Твой персональный AI-помощник.<br>Чем я могу тебе помочь сегодня?</p>
+    </section>
+    <div id="messages"></div>
+  </main>
+
+  <div class="input-area">
+    <div class="input-row">
+      <input id="prompt" placeholder="Напиши сообщение..." />
+      <button onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+
+  <script>
+    function sendMessage() {
+      const input = document.getElementById("prompt");
+      const text = input.value.trim();
+      if (!text) return;
+
+      document.getElementById("welcome").style.display = "none";
+
+      const messages = document.getElementById("messages");
+      const user = document.createElement("div");
+      user.className = "message user";
+      user.textContent = text;
+      messages.appendChild(user);
+
+      const reply = document.createElement("div");
+      reply.className = "message assistant";
+      reply.textContent = "Привет! Интерфейс NEXORA AI работает. Подключение настоящего AI появится на следующем этапе.";
+      messages.appendChild(reply);
+
+      input.value = "";
+      window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    document.getElementById("prompt").addEventListener("keydown", function(event) {
+      if (event.key === "Enter") sendMessage();
+    });
+  </script>
+</body>
+</html>
