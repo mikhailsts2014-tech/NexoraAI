@@ -1,195 +1,199 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090817">
-  <title>NEXORA AI</title>
+  <title>NEXUS AI</title>
   <style>
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: #090817;
-      color: #f5f3ff;
-      font-family: Arial, sans-serif;
-    }
-    header {
-      padding: 22px 18px;
-      border-bottom: 1px solid #292344;
-      background: #100d22;
-    }
-    .logo {
-      font-size: 25px;
-      font-weight: bold;
-      letter-spacing: 3px;
-      background: linear-gradient(90deg, #a78bfa, #38bdf8);
-      color: transparent;
-      background-clip: text;
-    }
-    .subtitle {
-      margin-top: 6px;
-      color: #9c94b8;
-      font-size: 12px;
-    }
-    main {
-      max-width: 760px;
-      margin: auto;
-      padding: 24px 16px 110px;
-    }
-    .welcome {
-      margin-top: 35px;
-      text-align: center;
-    }
-    .orb {
-      width: 76px;
-      height: 76px;
-      margin: auto;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #c4b5fd, #7c3aed 45%, #172554);
-      box-shadow: 0 0 45px #7c3aed66;
-    }
-    h1 { font-size: 27px; }
-    .muted { color: #a49bbd; line-height: 1.6; }
-    #messages {
-      margin-top: 30px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .message {
-      padding: 14px 16px;
-      border-radius: 16px;
-      line-height: 1.5;
-      max-width: 90%;
-      white-space: pre-wrap;
-    }
-    .user {
-      align-self: flex-end;
-      background: #5836a8;
-    }
-    .assistant {
-      align-self: flex-start;
-      background: #19152d;
-      border: 1px solid #30264d;
-    }
-    .input-area {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      padding: 14px;
-      background: #100d22;
-      border-top: 1px solid #292344;
-    }
-    .input-row {
-      max-width: 760px;
-      margin: auto;
-      display: flex;
-      gap: 9px;
-    }
-    input {
-      min-width: 0;
-      flex: 1;
-      padding: 15px;
-      border-radius: 14px;
-      border: 1px solid #40345f;
-      background: #19152d;
-      color: white;
-      font-size: 16px;
-      outline: none;
-    }
-    button {
-      border: 0;
-      border-radius: 14px;
-      padding: 0 19px;
-      background: linear-gradient(135deg, #8b5cf6, #2563eb);
-      color: white;
-      font-weight: bold;
-      font-size: 15px;
-    }
+    body { margin:0; min-height:100vh; background:#090817; color:#f5f3ff; font-family:Arial,sans-serif; }
+    header { padding:18px; border-bottom:1px solid #292344; background:#100d22; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .logo { font-size:24px; font-weight:bold; letter-spacing:3px; background:linear-gradient(90deg,#a78bfa,#38bdf8); color:transparent; background-clip:text; }
+    .subtitle { margin-top:5px; color:#9c94b8; font-size:11px; }
+    main { max-width:760px; margin:auto; padding:24px 16px 120px; }
+    .welcome { margin-top:30px; text-align:center; }
+    .orb { width:76px; height:76px; margin:auto; border-radius:50%; background:radial-gradient(circle at 35% 30%,#c4b5fd,#7c3aed 45%,#172554); box-shadow:0 0 45px #7c3aed66; }
+    h1 { font-size:27px; } .muted { color:#a49bbd; line-height:1.6; }
+    #messages { margin-top:28px; display:flex; flex-direction:column; gap:12px; }
+    .message { padding:14px 16px; border-radius:16px; line-height:1.5; max-width:92%; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .user { align-self:flex-end; background:#5836a8; } .assistant { align-self:flex-start; background:#19152d; border:1px solid #30264d; }
+    .input-area { position:fixed; bottom:0; left:0; right:0; padding:12px; background:#100d22; border-top:1px solid #292344; }
+    .input-row { max-width:760px; margin:auto; display:flex; gap:9px; }
+    input, select { min-width:0; width:100%; padding:13px; border-radius:12px; border:1px solid #40345f; background:#19152d; color:white; font-size:15px; outline:none; }
+    button { border:0; border-radius:12px; padding:12px 16px; background:linear-gradient(135deg,#8b5cf6,#2563eb); color:white; font-weight:bold; font-size:14px; cursor:pointer; }
+    button:disabled { opacity:.55; cursor:wait; }
+    .secondary { background:#292344; border:1px solid #40345f; }
+    .settings { margin:22px 0; padding:16px; border:1px solid #30264d; border-radius:18px; background:#100d22; }
+    .settings h2 { margin:0 0 6px; font-size:18px; }
+    .field { display:grid; gap:7px; margin-top:13px; }
+    label { color:#c9c1df; font-size:13px; }
+    .hint { color:#948bac; font-size:12px; line-height:1.5; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+    .status { min-height:18px; margin-top:10px; font-size:12px; color:#b9abd9; }
+    .check { display:flex; align-items:center; gap:8px; margin-top:12px; color:#bdb5d3; font-size:12px; }
+    .check input { width:auto; }
+    @media (max-width:480px) { header { padding:15px; } .logo { font-size:21px; } .message { max-width:96%; } button { padding:12px; } }
   </style>
 </head>
 <body>
   <header>
-    <div class="logo">NEXORA AI</div>
-    <div class="subtitle">YOUR PERSONAL AI ASSISTANT</div>
+    <div><div class="logo">NEXUS AI</div><div class="subtitle">YOUR PERSONAL AI ASSISTANT</div></div>
+    <button class="secondary" id="settingsToggle" type="button">⚙ Настройки ИИ</button>
   </header>
-
   <main>
     <section class="welcome" id="welcome">
       <div class="orb"></div>
-      <h1>Привет! Я NEXORA AI</h1>
-      <p class="muted">Твой персональный AI-помощник.<br>Чем я могу тебе помочь сегодня?</p>
+      <h1>Привет! Я NEXUS AI</h1>
+      <p class="muted">Твой персональный AI-помощник.<br>Подключи свой API-ключ в настройках и начни общение.</p>
     </section>
-    <div id="messages"></div>
-  </main>
 
+    <section class="settings" id="settingsPanel">
+      <h2>Подключение ИИ</h2>
+      <p class="hint">Используй собственный ключ провайдера. Ключ отправляется только вместе с запросом и не сохраняется на сервере.</p>
+      <div class="field">
+        <label for="provider">Провайдер</label>
+        <select id="provider">
+          <option value="openai">OpenAI</option>
+          <option value="anthropic">Anthropic Claude</option>
+          <option value="openrouter">OpenRouter</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="model">Модель</label>
+        <input id="model" autocomplete="off" value="gpt-4.1-mini" placeholder="Например: gpt-4.1-mini">
+      </div>
+      <div class="field">
+        <label for="apiKey">Твой API-ключ</label>
+        <input id="apiKey" type="password" autocomplete="off" placeholder="Вставь API-ключ">
+      </div>
+      <label class="check"><input type="checkbox" id="rememberKey"> Запомнить ключ на этом устройстве</label>
+      <p class="hint">Если включить сохранение, ключ останется в локальном хранилище браузера. Не включай эту опцию на чужом или общем устройстве.</p>
+      <div class="actions">
+        <button id="saveSettings" type="button">Сохранить настройки</button>
+        <button class="secondary" id="testConnection" type="button">Проверить ключ</button>
+        <button class="secondary" id="clearKey" type="button">Удалить ключ</button>
+      </div>
+      <div class="status" id="settingsStatus" role="status"></div>
+    </section>
+
+    <div id="messages" aria-live="polite"></div>
+  </main>
   <div class="input-area">
     <div class="input-row">
-      <input id="prompt" placeholder="Напиши сообщение..." />
-      <button onclick="sendMessage()">➤</button>
+      <input id="prompt" placeholder="Напиши сообщение..." autocomplete="off">
+      <button id="sendButton" type="button">➤</button>
     </div>
   </div>
 
-  
-  
 <script>
+  const defaults = {
+    openai: "gpt-4.1-mini",
+    anthropic: "claude-3-7-sonnet-latest",
+    openrouter: "openai/gpt-4.1-mini"
+  };
+  const $ = id => document.getElementById(id);
+  const settingsPanel = $("settingsPanel");
+  let busy = false;
+
+  function setStatus(message, isError=false) {
+    $("settingsStatus").textContent = message;
+    $("settingsStatus").style.color = isError ? "#fca5a5" : "#86efac";
+  }
+  function loadSettings() {
+    const saved = localStorage.getItem("nexus_settings");
+    const temporary = sessionStorage.getItem("nexus_settings");
+    const data = saved || temporary;
+    if (!data) return;
+    try {
+      const s = JSON.parse(data);
+      $("provider").value = s.provider || "openai";
+      $("model").value = s.model || defaults[$("provider").value];
+      $("apiKey").value = s.apiKey || "";
+      $("rememberKey").checked = !!saved;
+    } catch { localStorage.removeItem("nexus_settings"); sessionStorage.removeItem("nexus_settings"); }
+  }
+  function currentSettings() {
+    return { provider:$("provider").value, model:$("model").value.trim(), apiKey:$("apiKey").value.trim() };
+  }
+  function saveSettings() {
+    const s = currentSettings();
+    if (!s.apiKey) { setStatus("Вставь API-ключ.", true); return false; }
+    if (!s.model) { setStatus("Укажи название модели.", true); return false; }
+    const value = JSON.stringify(s);
+    if ($("rememberKey").checked) {
+      localStorage.setItem("nexus_settings", value);
+      sessionStorage.removeItem("nexus_settings");
+    } else {
+      sessionStorage.setItem("nexus_settings", value);
+      localStorage.removeItem("nexus_settings");
+    }
+    setStatus("Настройки сохранены на этом устройстве.");
+    return true;
+  }
+  function clearKey() {
+    $("apiKey").value = "";
+    localStorage.removeItem("nexus_settings");
+    sessionStorage.removeItem("nexus_settings");
+    setStatus("Ключ удалён из хранилища этого браузера.");
+  }
+  $("provider").addEventListener("change", () => { $("model").value = defaults[$("provider").value]; });
+  $("settingsToggle").addEventListener("click", () => {
+    settingsPanel.hidden = !settingsPanel.hidden;
+    if (!settingsPanel.hidden) settingsPanel.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  $("saveSettings").addEventListener("click", saveSettings);
+  $("clearKey").addEventListener("click", clearKey);
+
+  async function requestChat(message) {
+    const s = currentSettings();
+    if (!s.apiKey) {
+      settingsPanel.hidden = false;
+      setStatus("Сначала добавь свой API-ключ.", true);
+      throw new Error("Сначала добавь API-ключ в настройках.");
+    }
+    if (!s.model) throw new Error("Укажи модель в настройках.");
+    const response = await fetch("/api/chat", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({message, provider:s.provider, model:s.model, apiKey:s.apiKey})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Ошибка API");
+    return data.reply || "Провайдер вернул пустой ответ.";
+  }
+
   async function sendMessage() {
-    const input = document.getElementById("prompt");
+    const input = $("prompt");
     const text = input.value.trim();
-
-    if (!text) return;
-
-    document.getElementById("welcome").style.display = "none";
-
-    const messages = document.getElementById("messages");
-
+    if (!text || busy) return;
+    $("welcome").style.display = "none";
+    const messages = $("messages");
     const user = document.createElement("div");
     user.className = "message user";
     user.textContent = text;
     messages.appendChild(user);
-
     input.value = "";
-
     const reply = document.createElement("div");
     reply.className = "message assistant";
-    reply.textContent = "NEXORA AI думает...";
+    reply.textContent = "NEXUS AI думает...";
     messages.appendChild(reply);
-
+    busy = true;
+    $("sendButton").disabled = true;
     window.scrollTo(0, document.body.scrollHeight);
-
     try {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          message: text
-        })
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Ошибка сервера");
-      }
-
-      reply.textContent = data.reply || "Claude не вернул ответ.";
-
+      reply.textContent = await requestChat(text);
     } catch (error) {
       reply.textContent = "Не удалось получить ответ: " + error.message;
+    } finally {
+      busy = false;
+      $("sendButton").disabled = false;
+      window.scrollTo(0, document.body.scrollHeight);
     }
-
-    window.scrollTo(0, document.body.scrollHeight);
   }
-
-  document.getElementById("prompt").addEventListener(
-    "keydown",
-    function(event) {
-      if (event.key === "Enter") sendMessage();
-    }
-  );
+  $("sendButton").addEventListener("click", sendMessage);
+  $("prompt").addEventListener("keydown", event => { if (event.key === "Enter") sendMessage(); });
+  loadSettings();
 </script>
+</body>
+</html>
