@@ -133,32 +133,63 @@
     </div>
   </div>
 
-  <script>
-    function sendMessage() {
-      const input = document.getElementById("prompt");
-      const text = input.value.trim();
-      if (!text) return;
+  
+  
+<script>
+  async function sendMessage() {
+    const input = document.getElementById("prompt");
+    const text = input.value.trim();
 
-      document.getElementById("welcome").style.display = "none";
+    if (!text) return;
 
-      const messages = document.getElementById("messages");
-      const user = document.createElement("div");
-      user.className = "message user";
-      user.textContent = text;
-      messages.appendChild(user);
+    document.getElementById("welcome").style.display = "none";
 
-      const reply = document.createElement("div");
-      reply.className = "message assistant";
-      reply.textContent = "Привет! Интерфейс NEXORA AI работает. Подключение настоящего AI появится на следующем этапе.";
-      messages.appendChild(reply);
+    const messages = document.getElementById("messages");
 
-      input.value = "";
-      window.scrollTo(0, document.body.scrollHeight);
+    const user = document.createElement("div");
+    user.className = "message user";
+    user.textContent = text;
+    messages.appendChild(user);
+
+    input.value = "";
+
+    const reply = document.createElement("div");
+    reply.className = "message assistant";
+    reply.textContent = "NEXORA AI думает...";
+    messages.appendChild(reply);
+
+    window.scrollTo(0, document.body.scrollHeight);
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message: text
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Ошибка сервера");
+      }
+
+      reply.textContent = data.reply || "Claude не вернул ответ.";
+
+    } catch (error) {
+      reply.textContent = "Не удалось получить ответ: " + error.message;
     }
 
-    document.getElementById("prompt").addEventListener("keydown", function(event) {
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+
+  document.getElementById("prompt").addEventListener(
+    "keydown",
+    function(event) {
       if (event.key === "Enter") sendMessage();
-    });
-  </script>
-</body>
-</html>
+    }
+  );
+</script>
