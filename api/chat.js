@@ -1,18 +1,14 @@
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({
-      error: "Method not allowed"
-    });
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
     const apiKey = process.env.ANTHROPIC_API_KEY;
 
     if (!apiKey) {
-      return res.status(500).json({
-        error: "Claude API key is not configured"
-      });
+      return res.status(500).json({ error: "API key missing" });
     }
 
     const { message } = req.body || {};
@@ -22,9 +18,7 @@ export default async function handler(req, res) {
       !message.trim() ||
       message.length > 10000
     ) {
-      return res.status(400).json({
-        error: "Please enter a valid message"
-      });
+      return res.status(400).json({ error: "Invalid message" });
     }
 
     const response = await fetch(
@@ -33,11 +27,11 @@ export default async function handler(req, res) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey}`,
-          "anthropic-version": "2026-10-21"
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01"
         },
         body: JSON.stringify({
-          model: "claude-sonnet-5-5",
+          model: "claude-sonnet-5",
           max_tokens: 1024,
           messages: [
             {
@@ -52,9 +46,9 @@ export default async function handler(req, res) {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Claude API error:", data);
+      console.error("Anthropic API error:", data);
       return res.status(502).json({
-        error: "Claude could not process the request"
+        error: "Claude API request failed"
       });
     }
 
@@ -63,15 +57,12 @@ export default async function handler(req, res) {
       .map(item => item.text)
       .join("\n");
 
-    return res.status(200).json({
-      reply: answer
-    });
+    return res.status(200).json({ reply: answer });
 
   } catch (error) {
-    console.error("Server error:", error);
-
+    console.error(error);
     return res.status(500).json({
-      error: "Internal server error"
+      error: "Server error"
     });
   }
 }
