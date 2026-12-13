@@ -51,36 +51,15 @@
     <section class="welcome" id="welcome">
       <div class="orb"></div>
       <h1>Привет! Я AURORA AI</h1>
-      <p class="muted">Твой персональный AI-помощник.<br>Подключи свой API-ключ в настройках и начни общение.</p>
+      <p class="muted">Твой персональный AI-помощник.<br>Работает без API-ключа прямо на твоём устройстве.</p>
     </section>
 
     <section class="settings" id="settingsPanel">
-      <h2>Подключение ИИ</h2>
-      <p class="hint">Используй собственный ключ провайдера. Ключ отправляется только вместе с запросом и не сохраняется на сервере.</p>
-      <div class="field">
-        <label for="provider">Провайдер</label>
-        <select id="provider">
-          <option value="openai">OpenAI</option>
-          <option value="anthropic">Anthropic Claude</option>
-          <option value="openrouter">OpenRouter</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="model">Модель</label>
-        <input id="model" autocomplete="off" value="gpt-4.1-mini" placeholder="Например: gpt-4.1-mini">
-      </div>
-      <div class="field">
-        <label for="apiKey">Твой API-ключ</label>
-        <input id="apiKey" type="password" autocomplete="off" placeholder="Вставь сюда свой API-ключ (например, sk-...)">
-      </div>
-      <label class="check"><input type="checkbox" id="rememberKey"> Запомнить ключ на этом устройстве</label>
-      <p class="hint">Если включить сохранение, ключ останется в локальном хранилище браузера. Не включай эту опцию на чужом или общем устройстве.</p>
-      <div class="actions">
-        <button id="saveSettings" type="button">Сохранить настройки</button>
-        <button class="secondary" id="testConnection" type="button">Проверить ключ</button>
-        <button class="secondary" id="clearKey" type="button">Удалить ключ</button>
-      </div>
-      <div class="status" id="settingsStatus" role="status"></div>
+      <h2>Локальная нейросеть</h2>
+      <p class="hint">AURORA AI работает без API-ключа. При первом запуске браузер скачает небольшую языковую модель (около нескольких сотен МБ). Запросы обрабатываются на твоём устройстве.</p>
+      <div class="actions"><button id="loadModel" type="button">Загрузить модель и начать</button></div>
+      <div class="status" id="settingsStatus" role="status">Модель ещё не загружена.</div>
+      <p class="hint">Нужен современный Chrome или Edge с поддержкой WebGPU. Скорость и качество зависят от устройства; модель компактная и уступает крупным облачным ИИ.</p>
     </section>
 
     <div id="messages" aria-live="polite"></div>
@@ -94,142 +73,90 @@
   </div>
 
 <script>
-  const defaults = {
-    openai: "gpt-4.1-mini",
-    anthropic: "claude-3-7-sonnet-latest",
-    openrouter: "openai/gpt-4.1-mini"
-  };
   const $ = id => document.getElementById(id);
   const settingsPanel = $("settingsPanel");
-  let busy = false;
-  let conversation = [];
-  let recognition = null;
-  let voiceEnabled = true;
-  let isListening = false;
+  const SYSTEM_PROMPT = "Ты — AURORA AI, дружелюбный и внимательный ИИ-помощник. Отвечай на языке пользователя, по умолчанию на русском. Будь полезным, честным и ясным. Не выдумывай факты.";
+  const MODEL_ID = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
+  let engine = null, enginePromise = null, busy = false;
+  let conversation = [], recognition = null, voiceEnabled = true, isListening = false;
 
   function setStatus(message, isError=false) {
     $("settingsStatus").textContent = message;
     $("settingsStatus").style.color = isError ? "#fca5a5" : "#86efac";
   }
-  function loadSettings() {
-    const saved = localStorage.getItem("aurora_settings");
-    const temporary = sessionStorage.getItem("aurora_settings");
-    const data = saved || temporary;
-    if (!data) return;
-    try {
-      const s = JSON.parse(data);
-      $("provider").value = s.provider || "openai";
-      $("model").value = s.model || defaults[$("provider").value];
-      $("apiKey").value = s.apiKey || "";
-      $("rememberKey").checked = !!saved;
-    } catch { localStorage.removeItem("aurora_settings"); sessionStorage.removeItem("aurora_settings"); }
+  async function getEngine() {
+    if (engine) return engine;
+    if (enginePromise) return enginePromise;
+    if (!navigator.gpu) throw new Error("Для локальной нейросети нужен браузер с WebGPU (актуальный Chrome или Edge) и совместимое устройство.");
+    enginePromise = (async () => {
+      setStatus("Загружаю движок AURORA AI… При первом запуске потребуется интернет.");
+      const { CreateMLCEngine } = await import("https://esm.run/@mlc-ai/web-llm");
+      const instance = await CreateMLCEngine(MODEL_ID, {
+        initProgressCallback: progress => {
+          const pct = Math.round((progress.progress || 0) * 100);
+          setStatus(progress.text || ("Загрузка модели: " + pct + "%"));
+        }
+      });
+      engine = instance;
+      setStatus("AURORA AI готова. Модель работает на этом устройстве.");
+      return engine;
+    })().catch(error => { enginePromise = null; throw error; });
+    return enginePromise;
   }
-  function currentSettings() {
-    return { provider:$("provider").value, model:$("model").value.trim(), apiKey:$("apiKey").value.trim() };
-  }
-  function saveSettings() {
-    const s = currentSettings();
-    if (!s.apiKey) { setStatus("Вставь API-ключ.", true); return false; }
-    if (!s.model) { setStatus("Укажи название модели.", true); return false; }
-    const value = JSON.stringify(s);
-    if ($("rememberKey").checked) {
-      localStorage.setItem("aurora_settings", value);
-      sessionStorage.removeItem("aurora_settings");
-    } else {
-      sessionStorage.setItem("aurora_settings", value);
-      localStorage.removeItem("aurora_settings");
-    }
-    setStatus("Настройки сохранены на этом устройстве.");
-    return true;
-  }
-  function clearKey() {
-    $("apiKey").value = "";
-    localStorage.removeItem("aurora_settings");
-    sessionStorage.removeItem("aurora_settings");
-    setStatus("Ключ удалён из хранилища этого браузера.");
-  }
-  $("provider").addEventListener("change", () => { $("model").value = defaults[$("provider").value]; });
-  $("settingsToggle").addEventListener("click", () => {
-    settingsPanel.hidden = !settingsPanel.hidden;
-    if (!settingsPanel.hidden) settingsPanel.scrollIntoView({behavior:"smooth",block:"start"});
-  });
-  $("saveSettings").addEventListener("click", saveSettings);
-  $("clearKey").addEventListener("click", clearKey);
-
   async function requestChat(message) {
-    const s = currentSettings();
-    if (!s.apiKey) {
-      settingsPanel.hidden = false;
-      setStatus("Сначала добавь свой API-ключ.", true);
-      throw new Error("Сначала добавь API-ключ в настройках.");
-    }
-    if (!s.model) throw new Error("Укажи модель в настройках.");
-    const response = await fetch("/api/chat", {
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({message, messages:[...conversation, {role:"user", content:message}].slice(-16), provider:s.provider, model:s.model, apiKey:s.apiKey})
+    const ai = await getEngine();
+    const history = [...conversation, {role:"user", content:message}].slice(-12);
+    const result = await ai.chat.completions.create({
+      messages: [{role:"system", content:SYSTEM_PROMPT}, ...history],
+      temperature:0.7,
+      max_tokens:700
     });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "Ошибка API");
-    return data.reply || "Провайдер вернул пустой ответ.";
+    return result.choices?.[0]?.message?.content?.trim() || "Не удалось сформировать ответ.";
   }
-
   async function sendMessage() {
-    const input = $("prompt");
-    const text = input.value.trim();
+    const input = $("prompt"), text = input.value.trim();
     if (!text || busy) return;
     $("welcome").style.display = "none";
     const messages = $("messages");
     const user = document.createElement("div");
-    user.className = "message user";
-    user.textContent = text;
-    messages.appendChild(user);
+    user.className = "message user"; user.textContent = text; messages.appendChild(user);
     input.value = "";
     const reply = document.createElement("div");
-    reply.className = "message assistant";
-    reply.textContent = "AURORA AI думает...";
-    messages.appendChild(reply);
-    busy = true;
-    $("sendButton").disabled = true;
-    window.scrollTo(0, document.body.scrollHeight);
+    reply.className = "message assistant"; reply.textContent = "AURORA AI запускается…"; messages.appendChild(reply);
+    busy = true; $("sendButton").disabled = true;
     try {
       reply.textContent = await requestChat(text);
-      conversation.push({role:"user", content:text}, {role:"assistant", content:reply.textContent});
+      conversation.push({role:"user",content:text},{role:"assistant",content:reply.textContent});
       if (voiceEnabled) speak(reply.textContent);
     } catch (error) {
-      reply.textContent = "Не удалось получить ответ: " + error.message;
+      reply.textContent = "Не удалось запустить локальную модель: " + error.message;
+      setStatus(error.message, true);
     } finally {
-      busy = false;
-      $("sendButton").disabled = false;
+      busy = false; $("sendButton").disabled = false;
       window.scrollTo(0, document.body.scrollHeight);
     }
   }
-
   function setVoiceStatus(text) { $("voiceStatus").textContent = text; }
   function speak(text) {
     if (!("speechSynthesis" in window) || !voiceEnabled || !text) return;
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text.slice(0, 5000));
-    utterance.lang = "ru-RU";
-    utterance.rate = 1.02;
+    const utterance = new SpeechSynthesisUtterance(text.slice(0,5000));
+    utterance.lang = "ru-RU"; utterance.rate = 1.02;
     window.speechSynthesis.speak(utterance);
   }
   function setupVoice() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       $("voiceButton").disabled = true;
-      setVoiceStatus("Распознавание речи недоступно в этом браузере. Попробуй Chrome или Edge.");
+      setVoiceStatus("Распознавание речи недоступно. Попробуй Chrome или Edge.");
       return;
     }
     recognition = new SpeechRecognition();
-    recognition.lang = "ru-RU";
-    recognition.interimResults = true;
-    recognition.continuous = false;
+    recognition.lang = "ru-RU"; recognition.interimResults = true; recognition.continuous = false;
     recognition.onstart = () => { isListening = true; $("voiceButton").textContent = "⏹ Остановить"; setVoiceStatus("Слушаю тебя…"); };
     recognition.onresult = event => {
-      let finalText = "";
-      let interim = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
+      let finalText = "", interim = "";
+      for (let i=event.resultIndex;i<event.results.length;i++) {
         if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
         else interim += event.results[i][0].transcript;
       }
@@ -239,6 +166,15 @@
     recognition.onerror = event => setVoiceStatus("Ошибка микрофона: " + event.error);
     recognition.onend = () => { isListening = false; $("voiceButton").textContent = "🎙 Голос"; if ($("voiceStatus").textContent === "Слушаю тебя…") setVoiceStatus("Голосовой помощник готов"); };
   }
+  $("settingsToggle").addEventListener("click", () => {
+    settingsPanel.hidden = !settingsPanel.hidden;
+    if (!settingsPanel.hidden) settingsPanel.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  $("loadModel").addEventListener("click", async () => {
+    const button = $("loadModel"); button.disabled = true;
+    try { await getEngine(); } catch(error) { setStatus(error.message,true); }
+    finally { button.disabled = false; }
+  });
   $("voiceButton").addEventListener("click", () => {
     if (!recognition) return;
     if (isListening) recognition.stop();
@@ -247,26 +183,13 @@
   $("speakToggle").addEventListener("click", () => {
     voiceEnabled = !voiceEnabled;
     $("speakToggle").textContent = voiceEnabled ? "🔊 Озвучка: вкл." : "🔇 Озвучка: выкл.";
-    $("speakToggle").setAttribute("aria-pressed", String(voiceEnabled));
+    $("speakToggle").setAttribute("aria-pressed",String(voiceEnabled));
     if (!voiceEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
   });
-  $("testConnection").addEventListener("click", async () => {
-    if (!saveSettings()) return;
-    const button = $("testConnection");
-    button.disabled = true; setStatus("Проверяю подключение…");
-    try {
-      const result = await fetch("/api/chat", {method:"POST", headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({...currentSettings(), action:"test", message:"Ответь одним словом: OK"})});
-      const data = await result.json().catch(() => ({}));
-      if (!result.ok) throw new Error(data.error || "Проверка не пройдена");
-      setStatus("Подключение работает. Модель ответила: " + (data.reply || "OK").slice(0,80));
-    } catch (error) { setStatus(error.message, true); }
-    finally { button.disabled = false; }
-  });
+  $("sendButton").addEventListener("click",sendMessage);
+  $("prompt").addEventListener("keydown",event => { if(event.key==="Enter") sendMessage(); });
   setupVoice();
-  $("sendButton").addEventListener("click", sendMessage);
-  $("prompt").addEventListener("keydown", event => { if (event.key === "Enter") sendMessage(); });
-  loadSettings();
+  setStatus("Без API-ключа. Модель загружается и отвечает прямо на твоём устройстве.");
 </script>
 </body>
 </html>
