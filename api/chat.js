@@ -16,7 +16,7 @@ const PROVIDERS = {
   }
 };
 
-const SYSTEM_PROMPT = `Ты — NEXUS AI, сильный, внимательный и инициативный персональный ИИ-помощник.
+const SYSTEM_PROMPT = `Ты — AURORA AI, сильный, внимательный и инициативный персональный ИИ-помощник.
 Отвечай на языке пользователя (по умолчанию на русском), ясно, содержательно и без выдуманных фактов.
 Для сложных задач сначала разбери цель, затем предложи конкретный план и выполни доступную часть работы.
 Если данных не хватает — задай один самый важный уточняющий вопрос. Честно обозначай ограничения и неопределённость.
@@ -57,7 +57,7 @@ export default async function handler(req, res) {
     const config = PROVIDERS[provider];
     const headers = { "Content-Type": "application/json", ...config.headers(apiKey) };
     const history = action === "test"
-      ? [{ role: "user", content: "Reply with exactly: NEXUS OK" }]
+      ? [{ role: "user", content: "Reply with exactly: AURORA OK" }]
       : validMessages(messages, message);
 
     let payload;
