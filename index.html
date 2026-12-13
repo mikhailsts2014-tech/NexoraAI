@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090817">
-  <title>NEXUS AI</title>
+  <title>AURORA AI</title>
   <style>
     * { box-sizing: border-box; }
     body { margin:0; min-height:100vh; background:#090817; color:#f5f3ff; font-family:Arial,sans-serif; }
@@ -44,13 +44,13 @@
 </head>
 <body>
   <header>
-    <div><div class="logo">NEXUS AI</div><div class="subtitle">YOUR PERSONAL AI ASSISTANT</div></div>
+    <div><div class="logo">AURORA AI</div><div class="subtitle">YOUR PERSONAL AI COMPANION</div></div>
     <button class="secondary" id="settingsToggle" type="button">⚙ Настройки ИИ</button>
   </header>
   <main>
     <section class="welcome" id="welcome">
       <div class="orb"></div>
-      <h1>Привет! Я NEXUS AI</h1>
+      <h1>Привет! Я AURORA AI</h1>
       <p class="muted">Твой персональный AI-помощник.<br>Подключи свой API-ключ в настройках и начни общение.</p>
     </section>
 
@@ -71,7 +71,7 @@
       </div>
       <div class="field">
         <label for="apiKey">Твой API-ключ</label>
-        <input id="apiKey" type="password" autocomplete="off" placeholder="Вставь API-ключ">
+        <input id="apiKey" type="password" autocomplete="off" placeholder="Вставь сюда свой API-ключ (например, sk-...)">
       </div>
       <label class="check"><input type="checkbox" id="rememberKey"> Запомнить ключ на этом устройстве</label>
       <p class="hint">Если включить сохранение, ключ останется в локальном хранилище браузера. Не включай эту опцию на чужом или общем устройстве.</p>
@@ -86,6 +86,7 @@
     <div id="messages" aria-live="polite"></div>
   </main>
   <div class="input-area">
+    <div class="voice-tools"><button class="secondary" id="voiceButton" type="button">🎙 Голос</button><button class="secondary" id="speakToggle" type="button" aria-pressed="true">🔊 Озвучка: вкл.</button><span class="voice-state" id="voiceStatus">Голосовой помощник готов</span></div>
     <div class="input-row">
       <input id="prompt" placeholder="Напиши сообщение..." autocomplete="off">
       <button id="sendButton" type="button">➤</button>
@@ -111,8 +112,8 @@
     $("settingsStatus").style.color = isError ? "#fca5a5" : "#86efac";
   }
   function loadSettings() {
-    const saved = localStorage.getItem("nexus_settings");
-    const temporary = sessionStorage.getItem("nexus_settings");
+    const saved = localStorage.getItem("aurora_settings");
+    const temporary = sessionStorage.getItem("aurora_settings");
     const data = saved || temporary;
     if (!data) return;
     try {
@@ -121,7 +122,7 @@
       $("model").value = s.model || defaults[$("provider").value];
       $("apiKey").value = s.apiKey || "";
       $("rememberKey").checked = !!saved;
-    } catch { localStorage.removeItem("nexus_settings"); sessionStorage.removeItem("nexus_settings"); }
+    } catch { localStorage.removeItem("aurora_settings"); sessionStorage.removeItem("aurora_settings"); }
   }
   function currentSettings() {
     return { provider:$("provider").value, model:$("model").value.trim(), apiKey:$("apiKey").value.trim() };
@@ -132,19 +133,19 @@
     if (!s.model) { setStatus("Укажи название модели.", true); return false; }
     const value = JSON.stringify(s);
     if ($("rememberKey").checked) {
-      localStorage.setItem("nexus_settings", value);
-      sessionStorage.removeItem("nexus_settings");
+      localStorage.setItem("aurora_settings", value);
+      sessionStorage.removeItem("aurora_settings");
     } else {
-      sessionStorage.setItem("nexus_settings", value);
-      localStorage.removeItem("nexus_settings");
+      sessionStorage.setItem("aurora_settings", value);
+      localStorage.removeItem("aurora_settings");
     }
     setStatus("Настройки сохранены на этом устройстве.");
     return true;
   }
   function clearKey() {
     $("apiKey").value = "";
-    localStorage.removeItem("nexus_settings");
-    sessionStorage.removeItem("nexus_settings");
+    localStorage.removeItem("aurora_settings");
+    sessionStorage.removeItem("aurora_settings");
     setStatus("Ключ удалён из хранилища этого браузера.");
   }
   $("provider").addEventListener("change", () => { $("model").value = defaults[$("provider").value]; });
@@ -186,7 +187,7 @@
     input.value = "";
     const reply = document.createElement("div");
     reply.className = "message assistant";
-    reply.textContent = "NEXUS AI думает...";
+    reply.textContent = "AURORA AI думает...";
     messages.appendChild(reply);
     busy = true;
     $("sendButton").disabled = true;
