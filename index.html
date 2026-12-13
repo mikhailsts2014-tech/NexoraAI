@@ -33,6 +33,12 @@
     .status { min-height:18px; margin-top:10px; font-size:12px; color:#b9abd9; }
     .check { display:flex; align-items:center; gap:8px; margin-top:12px; color:#bdb5d3; font-size:12px; }
     .check input { width:auto; }
+
+    .voice-tools { display:flex; gap:8px; max-width:760px; margin:0 auto 8px; align-items:center; }
+    .voice-tools button { padding:9px 12px; }
+    .voice-state { color:#a49bbd; font-size:12px; flex:1; }
+    .input-row button { min-width:48px; }
+    .message.assistant { white-space:pre-wrap; }
     @media (max-width:480px) { header { padding:15px; } .logo { font-size:21px; } .message { max-width:96%; } button { padding:12px; } }
   </style>
 </head>
@@ -95,6 +101,10 @@
   const $ = id => document.getElementById(id);
   const settingsPanel = $("settingsPanel");
   let busy = false;
+  let conversation = [];
+  let recognition = null;
+  let voiceEnabled = true;
+  let isListening = false;
 
   function setStatus(message, isError=false) {
     $("settingsStatus").textContent = message;
@@ -156,7 +166,7 @@
     const response = await fetch("/api/chat", {
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({message, provider:s.provider, model:s.model, apiKey:s.apiKey})
+      body:JSON.stringify({message, messages:conversation.slice(-16), provider:s.provider, model:s.model, apiKey:s.apiKey})
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Ошибка API");
@@ -183,6 +193,8 @@
     window.scrollTo(0, document.body.scrollHeight);
     try {
       reply.textContent = await requestChat(text);
+      conversation.push({role:"user", content:text}, {role:"assistant", content:reply.textContent});
+      if (voiceEnabled) speak(reply.textContent);
     } catch (error) {
       reply.textContent = "Не удалось получить ответ: " + error.message;
     } finally {
@@ -191,6 +203,66 @@
       window.scrollTo(0, document.body.scrollHeight);
     }
   }
+
+  function setVoiceStatus(text) { $("voiceStatus").textContent = text; }
+  function speak(text) {
+    if (!("speechSynthesis" in window) || !voiceEnabled || !text) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text.slice(0, 5000));
+    utterance.lang = "ru-RU";
+    utterance.rate = 1.02;
+    window.speechSynthesis.speak(utterance);
+  }
+  function setupVoice() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      $("voiceButton").disabled = true;
+      setVoiceStatus("Распознавание речи недоступно в этом браузере. Попробуй Chrome или Edge.");
+      return;
+    }
+    recognition = new SpeechRecognition();
+    recognition.lang = "ru-RU";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.onstart = () => { isListening = true; $("voiceButton").textContent = "⏹ Остановить"; setVoiceStatus("Слушаю тебя…"); };
+    recognition.onresult = event => {
+      let finalText = "";
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
+        else interim += event.results[i][0].transcript;
+      }
+      if (interim) setVoiceStatus("Распознано: " + interim);
+      if (finalText.trim()) { $("prompt").value = finalText.trim(); setVoiceStatus("Речь распознана"); sendMessage(); }
+    };
+    recognition.onerror = event => setVoiceStatus("Ошибка микрофона: " + event.error);
+    recognition.onend = () => { isListening = false; $("voiceButton").textContent = "🎙 Голос"; if ($("voiceStatus").textContent === "Слушаю тебя…") setVoiceStatus("Голосовой помощник готов"); };
+  }
+  $("voiceButton").addEventListener("click", () => {
+    if (!recognition) return;
+    if (isListening) recognition.stop();
+    else { try { recognition.start(); } catch { setVoiceStatus("Разреши доступ к микрофону и попробуй снова."); } }
+  });
+  $("speakToggle").addEventListener("click", () => {
+    voiceEnabled = !voiceEnabled;
+    $("speakToggle").textContent = voiceEnabled ? "🔊 Озвучка: вкл." : "🔇 Озвучка: выкл.";
+    $("speakToggle").setAttribute("aria-pressed", String(voiceEnabled));
+    if (!voiceEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+  });
+  $("testConnection").addEventListener("click", async () => {
+    if (!saveSettings()) return;
+    const button = $("testConnection");
+    button.disabled = true; setStatus("Проверяю подключение…");
+    try {
+      const result = await fetch("/api/chat", {method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({...currentSettings(), action:"test", message:"Ответь одним словом: OK"})});
+      const data = await result.json().catch(() => ({}));
+      if (!result.ok) throw new Error(data.error || "Проверка не пройдена");
+      setStatus("Подключение работает. Модель ответила: " + (data.reply || "OK").slice(0,80));
+    } catch (error) { setStatus(error.message, true); }
+    finally { button.disabled = false; }
+  });
+  setupVoice();
   $("sendButton").addEventListener("click", sendMessage);
   $("prompt").addEventListener("keydown", event => { if (event.key === "Enter") sendMessage(); });
   loadSettings();
